@@ -79,7 +79,8 @@
   ssrc_u(1) = 0.0          ! source Q_u u/ubulk
   sinit(1) = 'linear'      ! 'linear' (between the Dirichlet values), 'zero', 'one' (uniform value 1,
                            ! walls included; Dirichlet wall values take over in the first time step),
-                           ! 'noise' (linear + noise)
+                           ! 'noise' (linear + noise), 'one_noise' (uniform 1 + noise); the noise has the
+                           ! amplitude init_amp, Fourier modes 1..nx/6 and vanishes at the walls
   scal_form = 'advective'  ! 'advective', 'divergence', or 'skew' (conserves the scalar variance)
 /
 &buoyancy

@@ -129,14 +129,15 @@ contains
               s(1,k,n) = 0.5_rp*(sval_bot(n)*(1._rp-y) + sval_top(n)*(1._rp+y))
             end if
           case('zero')
-          case('one')
+          case('one','one_noise')
             s(1,k,n) = 1._rp                   ! uniform value 1, walls included
           case default
             call abort_run('unknown sinit')
           end select
         end do
       end if
-      if(trim(sinit(n)) == 'noise') then
+      if(trim(sinit(n)) == 'noise' .or. trim(sinit(n)) == 'one_noise') then
+        ! noise in the Fourier modes 1..nx/6, amplitude init_amp, zero at the walls
         do i=1,nkx
           mxx = kx_lo+i-2
           if(mxx < 1 .or. mxx > max(1,nx/6)) cycle
