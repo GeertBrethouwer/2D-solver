@@ -75,9 +75,12 @@ alone carries the dynamics. It is the x-derivative of the spanwise vorticity, φ
   `'tanh'` to 5e-5; at ny = 65, `'tanh_top'` reaches 7e-5.
 * `tools/os_mode.py` (TS-wave initial mode) assumes `ly = 2` (lengths in units of the half-height).
 
-The scalars obey `∂s/∂t + u·∇s = (1/(Re Pr)) ∇²s + Q`, and act on the flow as `−Σ ri(n) s_n e_g`. Here `e_g`
-is the direction of gravity. `ri > 0` is a scalar that makes the fluid lighter (temperature), `ri < 0` one
-that makes it heavier (salinity).
+The scalars obey `∂s/∂t + u·∇s = (1/(Re Pr)) ∇²s + Q`, and act on the flow as `−Σ ri(n) (s_n − sref(n)) e_g`. Here
+`e_g` is the direction of gravity. `ri > 0` is a scalar that makes the fluid lighter (temperature), `ri < 0`
+one that makes it heavier (salinity). The reference value `sref(n)` defaults to the uniform initial value
+(1 for `sinit = 'one'`/`'one_noise'`, otherwise 0), so a uniform initial scalar exerts no force. Only the mean
+mode feels `sref`: with gravity along y the constant force is balanced by a hydrostatic pressure, with an
+x-component it would drive a mean flow.
 
 The discretisation is the one of HiCHAN's `'vv'` option:
 
@@ -308,7 +311,7 @@ Use `timing = .true.` (in `&output`) to see where the time goes:
 | `&output` | `data_dir`, `iout_log`, `iout_stats`, `iout_save_stats`, `iout_restart`, `iout_field`, `tstats_start`, `mode_log_kx`, `timing`, `timing_sync` |
 | `&parallel` (optional) | `comm_backend`: `'nccl'` (default of an `NCCL=1` build) or `'mpi'`, for the transposes |
 | `&scalars` | `nscal` (default 2); per scalar `pr(n)`, `scal_theta(n)`, `sbc_bot(n)`/`sbc_top(n)` (`D`/`N`), `sval_bot(n)`/`sval_top(n)`, `ssrc_const(n)`, `ssrc_u(n)`, `sinit(n)` (`linear`/`zero`/`one`/`noise`/`one_noise`); `scal_form` (`advective`/`divergence`/`skew`) |
-| `&buoyancy` | `gravity` (x, y direction), `ri(n)` (Richardson number per scalar, 0 = passive) |
+| `&buoyancy` | `gravity` (x, y direction), `ri(n)` (Richardson number per scalar, 0 = passive), `sref(n)` (reference value, force zero at s = sref; default the uniform initial value) |
 | `&melt_model` | `melt`, `melt_t`, `melt_s` (temperature and salinity scalars; `melt_s = 0`: Stefan), `melt_st` (St), `melt_lambda` (Λ), `melt_thf` (θ_f), `melt_sigma` (σ), `melt_blowing`, `melt_xdiff` (`explicit`/`implicit`), `melt_maxit`, `melt_tol` |
 
 The adaptive time step obeys the advective CFL limit, the explicit-diffusion limit (scalars with θ < ½), and

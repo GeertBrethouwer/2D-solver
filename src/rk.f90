@@ -140,6 +140,7 @@ contains
     real(rp), intent(out) :: dtnew
     real(rp), intent(in)  :: tq          ! time of the RK stage (manufactured-solution sources)
     integer :: n,i,k
+    real(rp) :: bx,by
     real(rp) :: qc,qu,fa
     logical  :: skew
     call bwd_fft(u,up)
@@ -205,11 +206,20 @@ contains
       call fwd_fft(ap,nv)
     end if
     !
-    ! buoyancy (Boussinesq): - sum_n ri(n) s_n e_g, explicit (RK3) with the scalars of this stage
+    ! buoyancy (Boussinesq): - sum_n ri(n) (s_n - sref(n)) e_g, explicit (RK3) with the scalars of this
+    ! stage; the constant part sum_n ri(n) sref(n) e_g = bref acts on the mean mode only
     !
     do n=1,nscal
       if(ri(n) /= 0._rp) call add_buoyancy(s(:,:,n),-ri(n)*gvec(:))
     end do
+    if(mean_owner .and. any(bref(:) /= 0._rp)) then
+      bx = bref(1); by = bref(2)
+      !$acc parallel loop default(present) async(1)
+      do k=1,ny
+        nu(i00,k) = nu(i00,k) + bx
+        nv(i00,k) = nv(i00,k) + by
+      end do
+    end if
     if(forcing == 'cpg' .and. mean_owner) then
       !$acc parallel loop default(present) async(1)
       do k=1,ny

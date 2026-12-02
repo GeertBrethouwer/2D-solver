@@ -89,6 +89,9 @@ module mod_param
   !
   real(rp) :: gravity(2) = [0._rp,-1._rp]        ! direction of gravity (x,y), normalised internally
   real(rp) :: ri(nscal_max) = 0._rp              ! Richardson number of scalar n (0 -> passive scalar)
+  real(rp) :: sref(nscal_max) = huge(1._rp)      ! reference value: the buoyancy force is -ri (s - sref) e_g,
+                                                 ! zero for s = sref. Default: the uniform initial value
+                                                 ! (1 for sinit = 'one'/'one_noise'), else 0
   !
   ! &melt: three-equation melt condition at an ice interface at the wall y = 0 (docs/three_equation_melt.tex),
   ! heat conduction into the ice neglected:
@@ -123,6 +126,7 @@ module mod_param
   real(rp) :: diff(nscal_max)
   real(rp) :: gvec(2) = 0._rp              ! unit vector in the direction of gravity
   logical  :: is_buoyant = .false.         ! at least one active scalar
+  real(rp) :: bref(2) = 0._rp              ! sum_n ri(n) sref(n) e_g: constant added to the buoyancy force
   logical  :: sxexp(nscal_max) = .false.   ! scalar with explicit x-diffusion (melt_xdiff = 'explicit')
   !
   ! low-storage RK3 of Spalart, Moser & Rogers (1991): nonlinear weights gam, zet and the
@@ -137,7 +141,7 @@ contains
   subroutine read_input(myid)
     implicit none
     integer, intent(in) :: myid
-    integer :: iunit,ios
+    integer :: iunit,ios,n
     namelist /grid/ nx,ny,lx,ly,grid_type,grid_alpha,grid_file,fd_order,dealias
     namelist /physics/ re,forcing,ubulk,dpdx,vv_neumann,nl_form,bc_bot,bc_top
     namelist /time/ nstep,tmax,wall_time_max,dt,fixed_dt,dt_max,dt_growth,cfl,cfl_visc
@@ -145,7 +149,7 @@ contains
     namelist /output/ data_dir,iout_log,iout_stats,iout_save_stats,iout_restart,iout_field,tstats_start, &
                       mode_log_kx,timing,timing_sync
     namelist /scalars/ nscal,pr,scal_theta,sbc_bot,sbc_top,sval_bot,sval_top,ssrc_const,ssrc_u,sinit,scal_form
-    namelist /buoyancy/ gravity,ri
+    namelist /buoyancy/ gravity,ri,sref
     namelist /parallel/ comm_backend
     namelist /mms_test/ mms
     namelist /melt_model/ melt,melt_t,melt_s,melt_st,melt_lambda,melt_thf,melt_sigma,melt_blowing,melt_xdiff,melt_grad, &
@@ -270,6 +274,19 @@ contains
       if(norm2(gravity) == 0._rp) call abort_run('&buoyancy: gravity must be a non-zero vector')
       gvec(:) = gravity(:)/norm2(gravity)
     end if
+    do n=1,nscal_max
+      if(sref(n) == huge(1._rp)) then
+        sref(n) = 0._rp
+        if(n <= nscal) then
+          if(sinit(n) == 'one' .or. sinit(n) == 'one_noise') sref(n) = 1._rp
+        end if
+      end if
+    end do
+    if(mms) sref(:) = 0._rp                 ! the manufactured solution assumes sref = 0
+    bref(:) = 0._rp
+    do n=1,nscal
+      bref(:) = bref(:) + ri(n)*sref(n)*gvec(:)
+    end do
     if(myid == 0) call print_setup
   contains
     subroutine print_setup
@@ -311,7 +328,10 @@ contains
           '  scalar ',n,': Pr = ',pr(n),', theta = ',scal_theta(n),', bottom ',sbc_bot(n),' = ',sval_bot(n), &
           ', top ',sbc_top(n),' = ',sval_top(n),', Ri = ',ri(n)
       end do
-      if(is_buoyant) write(*,fr) 'gravity direction (unit vector)',gvec
+      if(is_buoyant) then
+        write(*,fr) 'gravity direction (unit vector)',gvec
+        write(*,'(1x,a,t36,16(es10.3,:,1x))') 'buoyancy -ri (s - sref) e_g, sref',sref(1:nscal)
+      end if
       if(melt) then
         write(*,'(1x,a,t36,a,i0,a,i0)') 'melting ice at y = 0','temperature: scalar ',melt_t, &
                                         ', salinity: scalar ',melt_s

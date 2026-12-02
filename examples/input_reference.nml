@@ -88,9 +88,13 @@
 /
 &buoyancy
   gravity = 0.0, -1.0      ! direction of gravity (x, y), any orientation, normalised internally
-  ri(1) = 0.0              ! Richardson number of each scalar: momentum source -ri(n) s_n e_g;
+  ri(1) = 0.0              ! Richardson number of each scalar: momentum source -ri(n) (s_n - sref(n)) e_g;
                            ! > 0 for a scalar that makes the fluid lighter (temperature),
                            ! < 0 for one that makes it heavier (salinity), 0 = passive
+  sref(1) = 0.0            ! reference value: no buoyancy force where s_n = sref(n). Default: the uniform
+                           ! initial value, 1 for sinit = 'one'/'one_noise', else 0 (0 for mms = .true.).
+                           ! Only the mean mode (kx = 0) changes; with gravity along y the constant part is
+                           ! hydrostatic, with an x-component it drives a mean flow
 /
 &melt_model                ! three-equation melt condition at an ice interface at y = 0
                            ! (docs/three_equation_melt.tex; heat conduction into the ice neglected)
