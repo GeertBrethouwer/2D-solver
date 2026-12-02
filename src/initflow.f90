@@ -65,6 +65,8 @@ contains
     else
       ulam = 0.5_rp*dpdx*re*hhalf**2
     end if
+    ! 'zero' and 'zero_noise': fluid at rest (no mean flow)
+    if(trim(init_type) == 'zero' .or. trim(init_type) == 'zero_noise') ulam = 0._rp
     if(kx_lo == 1) then
       do k=1,ny
         if(freeslip_bot) then
@@ -80,10 +82,10 @@ contains
     if(uref == 0._rp) uref = 1._rp
     !
     select case(trim(init_type))
-    case('laminar','restart')
-    case('noise')
+    case('laminar','restart','zero')
+    case('noise','zero_noise')
       ! random v in the modes 1..nx/6, amplitude decreasing with kx; rms of (u',v') = init_amp*U_b
-      ! (U_b = laminar bulk velocity, or 1 without mean flow)
+      ! (U_b = laminar bulk velocity; 1 without mean flow, e.g. for 'zero_noise')
       mmax = max(1,nx/6)
       do i=1,nkx
         mxx = kx_lo+i-2
@@ -154,7 +156,7 @@ contains
     call vel_from_v(u,v)
     !$acc wait(1)
     !$acc update self(u,v)
-    if(trim(init_type) == 'noise') then
+    if(trim(init_type) == 'noise' .or. trim(init_type) == 'zero_noise') then
       call fluct_energy(u,v,e)
       fac = init_amp*uref/sqrt(max(e,tiny(1._rp)))
       do i=1,nkx

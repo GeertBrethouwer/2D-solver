@@ -50,7 +50,8 @@ module mod_param
   !
   ! &init
   !
-  character(len=16) :: init_type = 'laminar' ! 'laminar', 'noise', 'mode', 'restart'
+  character(len=16) :: init_type = 'laminar' ! 'laminar', 'noise' (laminar + noise), 'zero' (at rest),
+                                             ! 'zero_noise' (at rest + noise), 'mode', 'restart'
   real(rp) :: init_amp = 0.1_rp
   integer  :: init_seed = 1
   character(len=256) :: mode_file = 'mode.in'
@@ -196,6 +197,8 @@ contains
        any(sbc_top(1:max(nscal,1)) /= 'D' .and. sbc_top(1:max(nscal,1)) /= 'N')) &
       call abort_run("sbc_bot and sbc_top must be 'D' or 'N'")
     if(all(forcing /= ['cfr','cpg'])) call abort_run('forcing must be cfr or cpg')
+    if(all(init_type /= [character(len=16) :: 'laminar','noise','zero','zero_noise','mode','restart'])) &
+      call abort_run("init_type must be 'laminar', 'noise', 'zero', 'zero_noise', 'mode' or 'restart'")
     if(all(nl_form /= ['advective ','rotational'])) call abort_run('nl_form must be advective or rotational')
     if(all(bc_bot /= ['noslip  ','freeslip'])) call abort_run("bc_bot must be 'noslip' or 'freeslip'")
     if(all(bc_top /= ['noslip  ','freeslip'])) call abort_run("bc_top must be 'noslip' or 'freeslip'")
@@ -299,6 +302,8 @@ contains
       write(*,fi) 'nstep (steps of this run)',nstep
       if(tmax < huge(1._rp)) write(*,fr) 'tmax',tmax
       write(*,f1) 'initial condition',trim(init_type)
+      if((init_type == 'zero' .or. init_type == 'zero_noise') .and. forcing == 'cfr') &
+        write(*,f1) '  note','forcing = cfr imposes the flow rate ubulk from the first time step'
       write(*,fi) 'number of scalars',nscal
       if(nscal > 0) write(*,f1) 'scalar advection form',trim(scal_form)
       do n=1,nscal
